@@ -43,6 +43,7 @@ public:
     float velocitySensitivity;
     bool ignoreVelocity;
     float vibrato;
+    float pwmDepth;
 
     void allocateResources(double sampleRate, int samplesPerBlock);
 
@@ -80,4 +81,5 @@ private:
     void updateLFO();
     int lfoStep;
     float lfo;
+    float modWheel;
 };

@@ -32,6 +32,7 @@ void Synth::reset() {
     outputLevelSmoother.reset(sampleRate, 0.05);
     lfo = 0.0f;
     lfoStep = 0;
+    modWheel = 0.0f;
 }
 
 void Synth::render(float** outputBuffers, int sampleCount) {
@@ -132,6 +133,11 @@ void Synth::midiMessage(uint8_t data0, uint8_t data1, uint8_t data2) {
             controlChange(data1, data2);
             break;
         }
+        // Modwheel
+        case 0X01: {
+            modWheel = 0.000005f * float(data2 * data2);
+            break;
+        }
     }
 }
 
@@ -168,6 +174,10 @@ void Synth::startVoice(int v, int note, int velocity) {
     float velocityCurved = static_cast<float>(velocity * velocity) * VELOCITY_CURVE_CONSTANT;
     voice.osc1.amplitude = volumeTrim * velocityCurved;
     voice.osc2.amplitude = voice.osc1.amplitude * oscMix;
+
+    if (vibrato == 0.0f && pwmDepth > 0.0f) {
+        voice.osc2.squareWave(voice.osc1, voice.period);
+    }
 
     voice.osc2.reset();
     voice.osc1.reset();
@@ -266,12 +276,13 @@ void Synth::updateLFO() {
 
         const float sine = std::sin(lfo);
 
-        float vibratoMod = 1.0f + sine * vibrato;
+        float vibratoMod = 1.0f + sine * (modWheel * vibrato);
+        float pwm = 1.0f + sine * (modWheel * pwmDepth);
 
         for (Voice &voice : voices) {
             if (voice.env.isActive()) {
                 voice.osc1.modulation = vibratoMod;
-                voice.osc2.modulation = vibratoMod;
+                voice.osc2.modulation = pwm;
             }
         }
     }
